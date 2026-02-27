@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rhinocéros Vokabeltrainer</title>
+    <style>
+        :root {
+            --color-bg-base: #0f172a;
+            --color-bg-surface: #1e293b;
+            --color-text-primary: #f1f5f9;
+            --color-text-secondary: #cbd5e1;
+            --color-primary: #38bdf8;
+            --color-primary-hover: #0ea5e9;
+            --color-success: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--color-bg-base);
+            color: var(--color-text-primary);
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--color-primary);
+        }
+
+        .controls {
+            background: var(--color-bg-surface);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 2px solid var(--color-primary);
+            color: var(--color-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .mode-btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+        }
+
+        .mode-btn.active {
+            background: var(--color-primary);
+            color: var(--color-bg-base);
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--color-primary);
+            color: var(--color-bg-base);
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .start-btn:hover {
+            background: var(--color-primary-hover);
+        }
+
+        .card-container {
+            display: none;
+            perspective: 1000px;
+        }
+
+        .card-container.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--color-bg-surface);
+            border-radius: 16px;
+            padding: 40px;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card.flipped .card-front {
+            display: none;
+        }
+
+        .card.flipped .card-back {
+            display: block;
+        }
+
+        .card-front, .card-back {
+            width: 100%;
+        }
+
+        .card-back {
+            display: none;
+        }
+
+        .card-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-term {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .card-definition {
+            font-size: 1.2rem;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+        }
+
+        .card-hint {
+            position: absolute;
+            bottom: 20px;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            opacity: 0.6;
+        }
+
+        .progress {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(56, 189, 248, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--color-primary);
+            transition: width 0.3s;
+        }
+
+        .navigation {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--color-bg-surface);
+            border: 2px solid var(--color-primary);
+            color: var(--color-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .completion {
+            display: none;
+            text-align: center;
+            background: var(--color-bg-surface);
+            padding: 40px;
+            border-radius: 16px;
+        }
+
+        .completion.active {
+            display: block;
+        }
+
+        .completion-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .completion h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--color-success);
+        }
+
+        .restart-btn {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: var(--color-primary);
+            color: var(--color-bg-base);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .answer-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .answer-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .answer-btn.correct {
+            background: var(--color-success);
+            color: white;
+        }
+
+        .answer-btn.correct:hover {
+            background: #059669;
+        }
+
+        .answer-btn.incorrect {
+            background: #ef4444;
+            color: white;
+        }
+
+        .answer-btn.incorrect:hover {
+            background: #dc2626;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .filter-btn {
+            flex: 1;
+            padding: 8px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 2px solid var(--color-primary);
+            color: var(--color-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+        }
+
+        .filter-btn.active {
+            background: var(--color-primary);
+            color: var(--color-bg-base);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(56, 189, 248, 0.05);
+            border-radius: 8px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--color-primary);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Rhinocéros Vokabeltrainer</h1>
+            <p style="color: var(--color-text-secondary);">75 Vokabeln aus dem Theaterstück</p>
+        </header>
+
+        <div id="setup" class="controls">
+            <div class="mode-selector">
+                <button class="mode-btn active" data-mode="fr-de">Französisch → Deutsch</button>
+                <button class="mode-btn" data-mode="de-fr">Deutsch → Französisch</button>
+            </div>
+
+            <div class="filter-controls">
+                <button class="filter-btn active" data-filter="all">Alle (75)</button>
+                <button class="filter-btn" data-filter="remaining">Verbleibend (<span id="remainingCount">75</span>)</button>
+                <button class="filter-btn" data-filter="correct">Richtig (<span id="correctCount">0</span>)</button>
+                <button class="filter-btn" data-filter="incorrect">Falsch (<span id="incorrectCount">0</span>)</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalStat">75</div>
+                    <div class="stat-label">Gesamt</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="correctStat">0</div>
+                    <div class="stat-label">Richtig</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="incorrectStat">0</div>
+                    <div class="stat-label">Falsch</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="remainingStat">75</div>
+                    <div class="stat-label">Verbleibend</div>
+                </div>
+            </div>
+
+            <button class="start-btn" onclick="startLearning()">Lernen starten</button>
+        </div>
+
+        <div id="learning" class="card-container">
+            <div class="progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span id="progressText">Karte 1 von 75</span>
+            </div>
+
+            <div class="card" id="flashcard" onclick="flipCard()">
+                <div class="card-front">
+                    <div class="card-label" id="frontLabel">Französisch</div>
+                    <div class="card-term" id="frontTerm"></div>
+                    <div class="card-hint">Klicke zum Umdrehen</div>
+                </div>
+                <div class="card-back">
+                    <div class="card-label" id="backLabel">Deutsch</div>
+                    <div class="card-definition" id="backDefinition"></div>
+                    <div class="card-hint">Klicke zum Zurückdrehen</div>
+                </div>
+            </div>
+
+            <div class="answer-buttons">
+                <button class="answer-btn incorrect" onclick="markCard(false)">
+                    <span>✗</span> Falsch
+                </button>
+                <button class="answer-btn correct" onclick="markCard(true)">
+                    <span>✓</span> Richtig
+                </button>
+            </div>
+
+            <div class="navigation">
+                <button class="nav-btn" id="prevBtn" onclick="previousCard()">← Zurück</button>
+                <button class="nav-btn" id="nextBtn" onclick="nextCard()">Weiter →</button>
+            </div>
+        </div>
+
+        <div id="completion" class="completion">
+            <div class="completion-icon">🎉</div>
+            <h2>Alle Karten durchgearbeitet!</h2>
+            <p style="color: var(--color-text-secondary); margin-top: 10px;">Du hast alle 75 Vokabeln angesehen.</p>
+            <button class="restart-btn" onclick="restartLearning()">Noch einmal üben</button>
+        </div>
+    </div>
+
+    <script>
+        const vocabulary = [
+            {fr: "le rhinocéros", de: "das Nashorn"},
+            {fr: "apercevoir qc/qn (j'ai aperçu)", de: "etw./jdn. erblicken, bemerken"},
+            {fr: "souffler", de: "schnaufen, wehen, blasen, keuchen"},
+            {fr: "un événement/un évènement", de: "ein Ereignis, eine Veranstaltung"},
+            {fr: "commenter qc", de: "etw. kommentieren, interprétieren"},
+            {fr: "lent, -e", de: "langsam"},
+            {fr: "le fauve", de: "animal sauvage et dangereux; Raubtier"},
+            {fr: "se quereller = se disputer", de: "(sich) streiten"},
+            {fr: "la querelle = la dispute", de: "der Streit"},
+            {fr: "changer de sujet", de: "das Thema wechseln"},
+            {fr: "parler de la pluie et du beau temps", de: "über Gott und die Welt reden, über dies und das reden"},
+            {fr: "au lieu de ...", de: "anstatt"},
+            {fr: "tenir parole", de: "(sein) Wort halten"},
+            {fr: "le barrissement ← barrir", de: "le cri du rhinocéros"},
+            {fr: "écraser qc/qn", de: "etw./jdn. zerdrücken, überfahren, niedertrampeln, erdrücken, niederschlagen, völlig brechen"},
+            {fr: "l'épicier, l'épicière", de: "LebensmittelhändlerIn"},
+            {fr: "une épicerie", de: "das Lebensmittelgeschäft"},
+            {fr: "le nez", de: "die Nase"},
+            {fr: "la corne", de: "das Horn"},
+            {fr: "distinguer qc de qc / qn de qn", de: "etw. von etw. / jdn. von jdm. unterscheiden"},
+            {fr: "se tromper", de: "sich irren"},
+            {fr: "tromper qn", de: "jdn. täuschen, betrügen, überlisten"},
+            {fr: "contredire qn/qc", de: "jdm. widersprechen; etw. widerlegen"},
+            {fr: "se contredire", de: "sich widersprechen"},
+            {fr: "la rubrique des chiens écrasés", de: "les faits divers [Vermischtes, Verschiedenes] sans importance (dans un journal)"},
+            {fr: "susceptible", de: "qui est facile à blesser/à offenser; empfindlich"},
+            {fr: "se fâcher", de: "se mettre en colère; s. ärgern, wütend werden"},
+            {fr: "unicorne / bicorne", de: "qui a une corne / qui a deux cornes"},
+            {fr: "le bruit", de: "Geräusch, Lärm, Krach, Gerücht"},
+            {fr: "faire courir le bruit que...", de: "das Gerücht verbreiten, dass..."},
+            {fr: "le bruit court que ...", de: "es geht das Gerücht um, dass..."},
+            {fr: "paniquer", de: "in Panik geraten, die Nerven verlieren"},
+            {fr: "un escalier", de: "eine Treppe"},
+            {fr: "une angoisse", de: "une peur; Angst, Angstzustand"},
+            {fr: "angoisser qn", de: "jdm Angst einjagen/machen, jdn. ängstigen"},
+            {fr: "angoissé, -e", de: "angsterfüllt, verängstigt, ängstlich"},
+            {fr: "angoissant, -e", de: "beängstigend, Angst einjagend"},
+            {fr: "caractériser qc/qn", de: "etw./jdn. charakterisieren"},
+            {fr: "la caractéristique", de: "(typisches) Merkmal; ce qui sert à caractériser qc/qn"},
+            {fr: "caractéristique (de qc/qn)", de: "charakteristisch (für etw./jdn.); qui caractérise"},
+            {fr: "la qualité", de: "die Qualität; die Eigenschaft; la caractéristique"},
+            {fr: "les qualités (pl.)", de: "die Stärken, die guten Eigenschaften"},
+            {fr: "le défaut", de: "der Fehler, Mangel, die Schwäche, schlechte Eigenschaft"},
+            {fr: "la peau", de: "die Haut"},
+            {fr: "taper", de: "schlagen, klopfen, tippen"},
+            {fr: "poursuivre qn / poursuivre qn en justice", de: "jdn. verfolgen / jdn. verklagen; gerichtlich vorgehen gegen jdn."},
+            {fr: "poursuivre qc", de: "etw. verfolgen (un but), streben nach (le bonheur, un idéal), suchen nach (la vérité), nachhängen (un rêve)"},
+            {fr: "se transformer (en qc/qn) / se changer / se métamorphoser", de: "sich (in etw./jdn.) verwandeln"},
+            {fr: "puissant, -e", de: "1. d'une grande force: kräftig, stark 2. qui a du pouvoir: stark, mächtig 3. très efficace: wirksam, leistungsfähig"},
+            {fr: "les puissants", de: "die Mächtigen"},
+            {fr: "épais, épaisse", de: "dick (la peau); dicht (la forêt); tief (la nuit); dickflüssig (une soupe); dreist/plump (un mensonge)"},
+            {fr: "se réconcilier", de: "sich versöhnen"},
+            {fr: "le front", de: "1. die Stirn 2. die Front"},
+            {fr: "dur, -e", de: "hart"},
+            {fr: "durcir / durcir qc / durcir le ton", de: "hart werden / verhärten, verschärfen / einen härteren Ton anschlagen"},
+            {fr: "rauque", de: "rau, heiser (un son, une toux, un cri, une voix)"},
+            {fr: "la mentalité", de: "die Mentalität"},
+            {fr: "la valeur", de: "der Wert"},
+            {fr: "le système de valeurs", de: "das Wertesystem"},
+            {fr: "le troupeau", de: "die Herde"},
+            {fr: "nombreux, nombreuse", de: "zahlreich"},
+            {fr: "se remettre (de qc)", de: "sich erholen (von etw.)"},
+            {fr: "il s'est remis du choc", de: "er hat sich vom Schock erholt"},
+            {fr: "elle s'est vite remise de son opération", de: "sie hat sich von ihrer Operation schnell erholt"},
+            {fr: "se remettre à qc / à faire qc", de: "recommencer"},
+            {fr: "remets-toi au travail", de: "mach dich wieder an die Arbeit"},
+            {fr: "il se remet à pleuvoir", de: "es beginnt wieder zu regnen"},
+            {fr: "résister (à qc/qn)", de: "s'opposer; ankämpfen gegen, sich wehren (gegen etw./jdn.), sich widersetzen, Widerstand leisten"},
+            {fr: "impressionner qn", de: "jdn. beeindrucken"},
+            {fr: "arriver", de: "ankommen, gehen bis zu...; passieren"},
+            {fr: "qn arrive à faire qc", de: "es gelingt jdm. etw. zu tun"},
+            {fr: "grave", de: "schlimm (une maladie, un accident), ernst (une situation), tief (une voix, un son)"},
+            {fr: "s'aggraver", de: "devenir plus grave; sich verschlimmern, schlimmer werden"},
+            {fr: "un être humain", de: "ein Mensch (ein menschliches Wesen)"},
+            {fr: "normal, -e; normaux, -ales", de: "normal"},
+            {fr: "anormal, -e; anormaux, -ales", de: "anormal, abnormal, unnormal, ungewöhnlich"}
+        ];
+
+        let currentMode = 'fr-de';
+        let currentIndex = 0;
+        let isFlipped = false;
+        let currentFilter = 'all';
+        let cardStates = {};
+        let activeCards = [];
+
+        // Initialize card states
+        vocabulary.forEach((_, index) => {
+            cardStates[index] = 'remaining';
+        });
+
+        // Mode selection
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentMode = this.dataset.mode;
+            });
+        });
+
+        // Filter selection
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+                updateStats();
+            });
+        });
+
+        function updateStats() {
+            const correct = Object.values(cardStates).filter(s => s === 'correct').length;
+            const incorrect = Object.values(cardStates).filter(s => s === 'incorrect').length;
+            const remaining = Object.values(cardStates).filter(s => s === 'remaining').length;
+
+            document.getElementById('correctCount').textContent = correct;
+            document.getElementById('incorrectCount').textContent = incorrect;
+            document.getElementById('remainingCount').textContent = remaining;
+            
+            document.getElementById('correctStat').textContent = correct;
+            document.getElementById('incorrectStat').textContent = incorrect;
+            document.getElementById('remainingStat').textContent = remaining;
+        }
+
+        function filterCards() {
+            if (currentFilter === 'all') {
+                return vocabulary.map((_, i) => i);
+            } else if (currentFilter === 'remaining') {
+                return Object.keys(cardStates).filter(i => cardStates[i] === 'remaining').map(Number);
+            } else if (currentFilter === 'correct') {
+                return Object.keys(cardStates).filter(i => cardStates[i] === 'correct').map(Number);
+            } else if (currentFilter === 'incorrect') {
+                return Object.keys(cardStates).filter(i => cardStates[i] === 'incorrect').map(Number);
+            }
+        }
+
+        function markCard(isCorrect) {
+            const actualIndex = activeCards[currentIndex];
+            cardStates[actualIndex] = isCorrect ? 'correct' : 'incorrect';
+            updateStats();
+            
+            if (currentIndex < activeCards.length - 1) {
+                nextCard();
+            } else {
+                showCompletion();
+            }
+        }
+
+        function startLearning() {
+            activeCards = filterCards();
+            
+            if (activeCards.length === 0) {
+                alert('Keine Karten in dieser Kategorie verfügbar!');
+                return;
+            }
+            
+            document.getElementById('setup').style.display = 'none';
+            document.getElementById('learning').classList.add('active');
+            currentIndex = 0;
+            showCard();
+        }
+
+        function showCard() {
+            const actualIndex = activeCards[currentIndex];
+            const card = vocabulary[actualIndex];
+            const flashcard = document.getElementById('flashcard');
+            flashcard.classList.remove('flipped');
+            isFlipped = false;
+
+            if (currentMode === 'fr-de') {
+                document.getElementById('frontLabel').textContent = 'Französisch';
+                document.getElementById('backLabel').textContent = 'Deutsch';
+                document.getElementById('frontTerm').textContent = card.fr;
+                document.getElementById('backDefinition').textContent = card.de;
+            } else {
+                document.getElementById('frontLabel').textContent = 'Deutsch';
+                document.getElementById('backLabel').textContent = 'Französisch';
+                document.getElementById('frontTerm').textContent = card.de;
+                document.getElementById('backDefinition').textContent = card.fr;
+            }
+
+            updateProgress();
+            updateNavButtons();
+        }
+
+        function flipCard() {
+            const flashcard = document.getElementById('flashcard');
+            flashcard.classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        function nextCard() {
+            if (currentIndex < vocabulary.length - 1) {
+                currentIndex++;
+                showCard();
+            } else {
+                showCompletion();
+            }
+        }
+
+        function previousCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                showCard();
+            }
+        }
+
+        function updateProgress() {
+            const progress = ((currentIndex + 1) / activeCards.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressText').textContent = `Karte ${currentIndex + 1} von ${activeCards.length}`;
+        }
+
+        function updateNavButtons() {
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            document.getElementById('nextBtn').textContent = currentIndex === activeCards.length - 1 ? 'Fertig →' : 'Weiter →';
+        }
+
+        function showCompletion() {
+            document.getElementById('learning').classList.remove('active');
+            document.getElementById('completion').classList.add('active');
+        }
+
+        function restartLearning() {
+            document.getElementById('completion').classList.remove('active');
+            document.getElementById('setup').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+
